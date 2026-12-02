@@ -20,7 +20,13 @@ export interface SlotInput {
  */
 export function validateSlot({ start, duration, now }: SlotInput): AvailabilityResult {
   const end = start + duration;
-  if (!Number.isInteger(duration) || duration <= 0 || duration > 120 || start < 0 || end > 1440) {
+  if (Number.isInteger(duration) && duration > 120) {
+    return fail(
+      'INVALID_DURATION',
+      `Booking is too long: ${duration} minutes requested, maximum is 120 minutes.`,
+    );
+  }
+  if (!Number.isInteger(duration) || duration <= 0 || start < 0 || end > 1440) {
     return fail(
       'INVALID_DURATION',
       'Duration must be between 1 and 120 minutes and end by 24:00.',
