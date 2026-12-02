@@ -151,6 +151,14 @@ describe('duration feedback regression (issues #1 and #2)', () => {
     expect(check('r3', '11:00', 121)).toMatchObject({ available: false, reasonCode: 'BLOCKED' });
   });
 
+  it('R10: start 23:30 with 150 minutes -> "too long" wins over the 24:00 rule', () => {
+    expect(validateSlot({ start: 23 * 60 + 30, duration: 150, now: NOW })).toEqual({
+      available: false,
+      reasonCode: 'INVALID_DURATION',
+      message: 'Booking is too long: 150 minutes requested, maximum is 120 minutes.',
+    });
+  });
+
   it('R9: bookings are deep-equal before and after a 121-minute check (AC5)', () => {
     const snapshot: Booking[] = structuredClone(sampleBookings);
     check('r1', '11:00', 121);
