@@ -7,6 +7,9 @@ export interface AvailabilityResult {
   message: string;
 }
 
+/** Longest allowed booking (AC2). */
+export const MAX_DURATION_MINUTES = 120;
+
 export interface SlotInput {
   start: number; // minutes since midnight
   duration: number; // minutes; end = start + duration
@@ -15,15 +18,25 @@ export interface SlotInput {
 
 /**
  * Deterministic slot rules: AC1 (0 ≤ start < end ≤ 1440, start strictly after
- * now) and AC2 (duration ≤ 120). A zero/negative duration or an end past 1440
- * maps to INVALID_DURATION; a start at or before now maps to PAST_START.
+ * now) and AC2 (duration ≤ MAX_DURATION_MINUTES). A whole-number duration over
+ * the maximum maps to INVALID_DURATION with a message that names the entered
+ * minutes and the limit; this check runs first, so it wins over the 24:00 rule.
+ * A zero/negative/non-integer duration or an end past 1440 maps to
+ * INVALID_DURATION with the general message; a start at or before now maps to
+ * PAST_START.
  */
 export function validateSlot({ start, duration, now }: SlotInput): AvailabilityResult {
   const end = start + duration;
-  if (!Number.isInteger(duration) || duration <= 0 || duration > 120 || start < 0 || end > 1440) {
+  if (Number.isInteger(duration) && duration > MAX_DURATION_MINUTES) {
     return fail(
       'INVALID_DURATION',
-      'Duration must be between 1 and 120 minutes and end by 24:00.',
+      `Booking is too long: ${duration} minutes requested, maximum is ${MAX_DURATION_MINUTES} minutes.`,
+    );
+  }
+  if (!Number.isInteger(duration) || duration <= 0 || start < 0 || end > 1440) {
+    return fail(
+      'INVALID_DURATION',
+      `Duration must be between 1 and ${MAX_DURATION_MINUTES} minutes and end by 24:00.`,
     );
   }
   if (start <= now) {

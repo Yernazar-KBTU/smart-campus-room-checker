@@ -185,4 +185,18 @@ describe('RoomChecker UI', () => {
     });
     expect(screen.getByText(/is free between 11:00 and 12:00/i)).toBeInTheDocument();
   });
+
+  it('shows the "too long" message for a 121-minute request (issue #1)', async () => {
+    const user = userEvent.setup();
+    render(<RoomChecker rooms={sampleRooms} bookings={sampleBookings} />);
+    fireEvent.change(screen.getByLabelText(/start time/i), { target: { value: '11:00' } });
+    fireEvent.change(screen.getByLabelText(/duration \(minutes\)/i), { target: { value: '121' } });
+    await user.click(screen.getByRole('button', { name: /check availability/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Unavailable')).toBeInTheDocument();
+    });
+    expect(
+      screen.getByText('Booking is too long: 121 minutes requested, maximum is 120 minutes.'),
+    ).toBeInTheDocument();
+  });
 });
